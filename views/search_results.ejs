@@ -1,0 +1,35 @@
+<%- include('partials/header', {user: user}) %>
+
+<div class="container mt-4" style="max-width: 800px;">
+    <h4 class="mb-4">Search Results for "<strong><%= query %></strong>"</h4>
+
+    <% if (results.length === 0) { %>
+        <div class="text-center py-5 text-muted">
+            <h1 class="mb-3">🔍</h1>
+            <p>No users found matching "<%= query %>"</p>
+        </div>
+    <% } %>
+
+    <div class="row">
+        <% results.forEach(u => { %>
+            <div class="col-md-4 col-sm-6 mb-4">
+                <div class="card shadow-sm text-center p-3 border-0">
+                    
+                    <img src="<%= (u.profile_pic && u.profile_pic.startsWith('http')) ? u.profile_pic : '/uploads/' + (u.profile_pic || 'default.png') %>" 
+                         class="rounded-circle mx-auto d-block mb-3 border" 
+                         width="80" height="80" 
+                         style="object-fit: cover;"
+                         onerror="this.src='https://via.placeholder.com/80'">
+                    
+                    <h5 class="fw-bold text-dark mb-1"><%= u.username %></h5>
+                    <p class="text-muted small">Vibely User</p>
+                    
+                    <a href="/user/<%= u.id %>" class="btn btn-sm btn-primary w-100 rounded-pill">View Profile</a>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,232 @@
+<%- include('partials/header', {user: user}) %>
+
+<style>
+    body { background-color: #fafafa; }
+    
+    /* STORIES BAR */
+    .stories-container {
+        background: white; border: 1px solid #dbdbdb; border-radius: 8px;
+        padding: 16px; margin-bottom: 24px; display: flex; overflow-x: auto; gap: 18px;
+        scrollbar-width: none;
+    }
+    .stories-container::-webkit-scrollbar { display: none; }
+    
+    .story-circle { display: flex; flex-direction: column; align-items: center; min-width: 66px; cursor: pointer; position: relative; }
+    
+    /* Rings */
+    .story-ring {
+        width: 66px; height: 66px; border-radius: 50%; padding: 2px;
+        background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    }
+    .story-ring.grey { background: #dbdbdb; } /* Inactive ring */
+
+    .story-ring img { width: 100%; height: 100%; border-radius: 50%; border: 2px solid white; object-fit: cover; }
+    .story-name { font-size: 12px; margin-top: 4px; color: #262626; width: 66px; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+    /* Plus Icon */
+    .add-story-icon {
+        position: absolute; bottom: 15px; right: 0; background: #0095f6; color: white;
+        border-radius: 50%; width: 20px; height: 20px; font-size: 14px;
+        display: flex; justify-content: center; align-items: center; border: 2px solid white;
+    }
+
+    /* General Layout */
+    .insta-card { background: white; border: 1px solid #dbdbdb; border-radius: 8px; margin-bottom: 24px; }
+    .insta-header { padding: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .insta-img { width: 100%; object-fit: cover; max-height: 800px; }
+    .insta-actions { padding: 12px 16px; }
+    .action-btn { background: none; border: none; padding: 0; cursor: pointer; font-size: 1.5rem; margin-right: 16px; }
+    .footer-links { font-size: 12px; color: #8e8e8e; text-align: center; margin-top: 40px; margin-bottom: 20px; }
+    .footer-links a { color: #8e8e8e; text-decoration: none; margin: 0 5px; }
+</style>
+
+<div class="container" style="max-width: 935px;">
+    <div class="row">
+        <div class="col-12">
+            
+            <div class="stories-container">
+                
+                <div class="story-circle" data-bs-toggle="modal" 
+                     data-bs-target="<%= myStory ? '#viewMyStoryModal' : '#addStoryModal' %>">
+                    
+                    <div class="story-ring <%= myStory ? '' : 'grey' %>">
+                        <img src="/uploads/<%= user.profile_pic || 'default.png' %>" onerror="this.src='https://via.placeholder.com/60'">
+                    </div>
+                    <% if(!myStory) { %>
+                        <div class="add-story-icon">+</div>
+                    <% } %>
+                    <span class="story-name">Your Story</span>
+                </div>
+
+                <% stories.forEach(story => { %>
+                    <div class="story-circle" data-bs-toggle="modal" data-bs-target="#viewStoryModal-<%= story.id %>">
+                        <div class="story-ring">
+                            <img src="/uploads/<%= story.profile_pic || 'default.png' %>" onerror="this.src='https://via.placeholder.com/60'">
+                        </div>
+                        <span class="story-name"><%= story.username %></span>
+                    </div>
+                <% }) %>
+                
+                <% if(stories.length === 0) { %>
+                    <% } %>
+
+            </div>
+
+            <div class="insta-card p-3 mb-4">
+                <div class="d-flex align-items-center">
+                    <a href="/profile">
+                        <img src="/uploads/<%= user.profile_pic || 'default.png' %>" class="rounded-circle me-3" width="40" height="40" style="object-fit: cover; border: 1px solid #dbdbdb;">
+                    </a>
+                    <button class="btn btn-light w-100 text-start text-muted rounded-pill" data-bs-toggle="modal" data-bs-target="#createPostModal">
+                        What's on your mind, <%= user.username %>?
+                    </button>
+                    <button class="btn btn-link text-primary ms-2" data-bs-toggle="modal" data-bs-target="#createPostModal"><span style="font-size: 1.5rem;">🖼️</span></button>
+                </div>
+            </div>
+
+            <% if(posts.length === 0) { %>
+                <div class="text-center py-5 text-muted"><h3>📷</h3><p>No posts yet.</p></div>
+            <% } %>
+
+            <% posts.forEach(post => { %>
+                <div class="insta-card" id="post-<%= post.id %>">
+                    <div class="insta-header">
+                        <div class="d-flex align-items-center">
+                            <a href="/user/<%= post.user_id %>">
+                                <img src="/uploads/<%= post.profile_pic || 'default.png' %>" class="rounded-circle me-3" width="32" height="32" style="border: 1px solid #dbdbdb; object-fit: cover;" onerror="this.src='https://via.placeholder.com/32'">
+                            </a>
+                            <a href="/user/<%= post.user_id %>" class="text-dark text-decoration-none fw-bold" style="font-size: 14px;"><%= post.username %></a>
+                        </div>
+                        <% if (user.id === post.user_id) { %>
+                            <div class="dropdown">
+                                <button class="btn btn-link text-dark p-0 text-decoration-none" data-bs-toggle="dropdown"><strong>•••</strong></button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><a class="dropdown-item" href="/edit-post/<%= post.id %>">Edit</a></li>
+                                    <li>
+                                        <form action="/delete-post/<%= post.id %>" method="POST" onsubmit="return confirm('Delete?');">
+                                            <button class="dropdown-item text-danger">Delete</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        <% } %>
+                    </div>
+                    <% if (post.media_type === 'image' && post.media_url) { %>
+                        <img src="/uploads/<%= post.media_url %>" class="insta-img">
+                    <% } else if (post.media_type === 'video' && post.media_url) { %>
+                        <video class="insta-img" controls><source src="/uploads/<%= post.media_url %>" type="video/mp4"></video>
+                    <% } %>
+                    <div class="insta-actions">
+                        <div class="d-flex justify-content-between mb-2">
+                            <div>
+                                <form action="/like/<%= post.id %>" method="POST" class="d-inline">
+                                    <button class="action-btn text-dark"><% if (post.user_liked > 0) { %>❤️<% } else { %>🤍<% } %></button>
+                                </form>
+                                <button class="action-btn">💬</button>
+                                <form action="/share/<%= post.id %>" method="POST" class="d-inline"><button class="action-btn">🔄</button></form>
+                            </div>
+                            <button class="action-btn me-0">🔖</button>
+                        </div>
+                        <span class="likes-text"><%= post.like_count %> likes</span>
+                        <div class="caption-text mb-2"><span class="fw-bold"><%= post.username %></span> <%= post.content %></div>
+                        
+                        <% const postComments = comments.filter(c => c.post_id === post.id); %>
+                        <% if(postComments.length > 0) { %>
+                            <div class="mb-1 text-muted" style="font-size: 14px;">View all <%= postComments.length %> comments</div>
+                            <% postComments.slice(0, 2).forEach(c => { %>
+                                <div style="font-size: 14px;"><span class="fw-bold"><%= c.username %></span> <%= c.comment_text %></div>
+                            <% }) %>
+                        <% } %>
+                        <span class="time-text"><%= new Date(post.created_at).toLocaleDateString() %></span>
+                        <hr class="mt-3 mb-2 opacity-25">
+                        <form action="/comment/<%= post.id %>" method="POST" class="d-flex align-items-center">
+                            <input type="text" name="comment_text" class="form-control border-0 shadow-none p-0" placeholder="Add a comment..." required style="font-size: 14px;">
+                            <button class="btn text-primary fw-bold p-0 shadow-none" style="font-size: 14px;">Post</button>
+                        </form>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="footer-links">
+                <a href="#">About</a> • <a href="#">Help</a> • <a href="#">Press</a> • <a href="#">API</a> • <a href="#">Jobs</a> • <a href="#">Privacy</a> • <a href="#">Terms</a>
+                <br><br><span>© 2025 VIBELY FROM META</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addStoryModal" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content text-center">
+            <div class="modal-header"><h5 class="modal-title w-100">Add to Story</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form action="/add-story" method="POST" enctype="multipart/form-data">
+                    <input type="file" name="story_media" class="form-control mb-3" accept="image/*" required>
+                    <button class="btn btn-primary w-100">Upload Story</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<% if (myStory) { %>
+    <div class="modal fade" id="viewMyStoryModal" tabindex="-1">
+        <div class="modal-dialog modal-fullscreen-md-down modal-dialog-centered">
+            <div class="modal-content bg-black">
+                <div class="modal-body p-0 d-flex align-items-center justify-content-center position-relative" style="background: black;">
+                    <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" style="z-index: 10;"></button>
+                    <img src="/uploads/<%= myStory.media_url %>" style="max-width: 100%; max-height: 90vh;">
+                    <div class="position-absolute top-0 start-0 m-3 text-white d-flex align-items-center">
+                        <img src="/uploads/<%= user.profile_pic || 'default.png' %>" class="rounded-circle me-2" width="30" height="30">
+                        <strong>Your Story</strong>
+                        <span class="ms-2 small opacity-75"><%= new Date(myStory.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %></span>
+                    </div>
+                    <form action="/delete-story" method="POST" class="position-absolute bottom-0 w-100 p-3 text-center">
+                        <button class="btn btn-danger btn-sm" onclick="return confirm('Delete this story?');">🗑️ Delete Story</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+<% } %>
+
+<% if (stories) { %>
+    <% stories.forEach(story => { %>
+        <div class="modal fade" id="viewStoryModal-<%= story.id %>" tabindex="-1">
+            <div class="modal-dialog modal-fullscreen-md-down modal-dialog-centered">
+                <div class="modal-content bg-black">
+                    <div class="modal-body p-0 d-flex align-items-center justify-content-center position-relative" style="background: black;">
+                        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" style="z-index: 10;"></button>
+                        <img src="/uploads/<%= story.media_url %>" style="max-width: 100%; max-height: 90vh;">
+                        <div class="position-absolute top-0 start-0 m-3 text-white d-flex align-items-center">
+                            <img src="/uploads/<%= story.profile_pic || 'default.png' %>" class="rounded-circle me-2" width="30" height="30">
+                            <strong><%= story.username %></strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <% }) %>
+<% } %>
+
+<div class="modal fade" id="createPostModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header text-center"><h5 class="modal-title w-100 fw-bold">Create new post</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form action="/create-post" method="POST" enctype="multipart/form-data">
+                    <textarea name="content" class="form-control mb-3 border-0 fs-5" placeholder="Write a caption..." rows="4"></textarea>
+                    <div class="mb-3"><label class="form-label fw-bold small text-muted">Add Photos/Videos</label><input type="file" name="media" class="form-control" accept="image/*,video/*"></div>
+                    <button class="btn btn-primary w-100 fw-bold">Share</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

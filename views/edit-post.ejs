@@ -1,0 +1,32 @@
+<%- include('partials/header', {user: user}) %>
+
+<div class="card mx-auto mt-5" style="max-width: 500px;">
+    <div class="card-body">
+        <h3 class="card-title text-center">Edit Post</h3>
+        
+        <form action="/update-post/<%= post.id %>" method="POST">
+            <div class="mb-3">
+                <label class="form-label">Caption</label>
+                <textarea name="content" class="form-control" rows="4"><%= post.content %></textarea>
+            </div>
+            
+            <% if (post.media_url) { %>
+                <div class="mb-3 text-center">
+                    <p class="text-muted">Attached Media:</p>
+                    <% if (post.media_type === 'image') { %>
+                        <img src="/uploads/<%= post.media_url %>" class="img-fluid rounded" style="max-height: 200px;">
+                    <% } else { %>
+                        <p class="badge bg-secondary">Video Attached</p>
+                    <% } %>
+                </div>
+            <% } %>
+
+            <div class="d-flex justify-content-between">
+                <a href="/" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body></html>

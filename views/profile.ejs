@@ -1,0 +1,301 @@
+<%- include('partials/header', {user: user}) %>
+
+<style>
+    /* 1. Cover Photo Area */
+    .cover-photo-container {
+        position: relative;
+        background-color: #f0f2f5;
+        margin-bottom: 20px;
+    }
+    .cover-photo {
+        width: 100%;
+        height: 350px;
+        object-fit: cover;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+    }
+
+    /* 2. Profile Picture (Overlapping) */
+    .profile-section {
+        position: absolute;
+        bottom: -30px;
+        left: 30px;
+        display: flex;
+        align-items: end;
+    }
+    .profile-pic-big {
+        width: 168px;
+        height: 168px;
+        border-radius: 50%;
+        border: 5px solid white;
+        object-fit: cover;
+        background-color: white;
+    }
+    .profile-name {
+        margin-left: 20px;
+        margin-bottom: 10px;
+        color: #000;
+        font-weight: bold;
+        font-size: 2rem;
+        text-shadow: 0 0 5px rgba(255,255,255, 0.8);
+    }
+
+    /* 3. Action Buttons */
+    .profile-actions {
+        position: absolute;
+        bottom: 20px;
+        right: 30px;
+    }
+</style>
+
+<div class="container" style="max-width: 1000px;">
+    
+    <div class="card shadow-sm mb-4">
+        <div class="cover-photo-container">
+            <% 
+                let coverImg = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80'; // Default
+                if (user.cover_photo) {
+                    coverImg = '/uploads/' + user.cover_photo;
+                }
+            %>
+            <img src="<%= coverImg %>" class="cover-photo" alt="Cover Photo">
+            
+            <div class="profile-section">
+                <img src="/uploads/<%= user.profile_pic || 'default.png' %>" 
+                     class="profile-pic-big" 
+                     onerror="this.src='https://via.placeholder.com/168'">
+                <h1 class="profile-name"><%= user.username %></h1>
+            </div>
+
+            <div class="profile-actions">
+                <button class="btn btn-light fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+                    ✏️ Edit Profile
+                </button>
+            </div>
+        </div>
+        
+        <div class="card-body pt-5 pb-2">
+            <hr class="mt-4 mb-2">
+            <ul class="nav nav-pills fw-bold" id="profileTabs" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-posts">Posts</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link text-dark" data-bs-toggle="pill" data-bs-target="#tab-friends">
+                        Friends (<%= typeof friends !== 'undefined' ? friends.length : 0 %>)
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link text-dark" data-bs-toggle="pill" data-bs-target="#tab-photos" id="btn-photos-tab">Photos</button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="tab-content">
+        
+        <div class="tab-pane fade show active" id="tab-posts">
+            <div class="row">
+                <div class="col-md-5">
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body">
+                            <h5 class="fw-bold">Intro</h5>
+                            <p class="text-center mt-2"><%= user.bio || "Add a short bio to tell people more about yourself." %></p>
+                            <button class="btn btn-light w-100 fw-bold mb-2" data-bs-toggle="modal" data-bs-target="#editProfileModal">Edit Bio</button>
+                            <hr>
+                            <div class="small text-muted mb-2">📍 Lives in <strong>Sri Lanka</strong></div>
+                            <div class="small text-muted mb-2">🎓 Studies at <strong>University</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <h5 class="fw-bold">Photos</h5>
+                                <a href="#" onclick="document.getElementById('btn-photos-tab').click(); return false;" class="text-decoration-none">See all photos</a>
+                            </div>
+                            <div class="row g-1 mt-1">
+                                <% 
+                                    const imagePosts = posts.filter(p => p.media_type === 'image' && p.media_url);
+                                    const displayPhotos = imagePosts.slice(0, 9);
+                                %>
+                                <% if (displayPhotos.length === 0) { %>
+                                    <div class="col-12 text-center text-muted small py-3">No photos yet</div>
+                                <% } %>
+                                <% displayPhotos.forEach(photo => { %>
+                                    <div class="col-4">
+                                        <img src="/uploads/<%= photo.media_url %>" class="img-fluid rounded border" style="width: 100%; height: 100px; object-fit: cover;" alt="User Photo">
+                                    </div>
+                                <% }) %>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-7">
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <img src="/uploads/<%= user.profile_pic || 'default.png' %>" class="rounded-circle me-2" width="40" height="40" onerror="this.src='https://via.placeholder.com/40'">
+                                <input type="text" class="form-control rounded-pill bg-light" placeholder="What's on your mind, <%= user.username %>?" data-bs-toggle="modal" data-bs-target="#createPostModal">
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-around">
+                                <button class="btn btn-sm text-secondary fw-bold" data-bs-toggle="modal" data-bs-target="#createPostModal">🖼️ Photo/Video</button>
+                                <button class="btn btn-sm text-secondary fw-bold">🙂 Feeling/Activity</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <% if(posts.length === 0) { %>
+                        <div class="alert alert-light text-center shadow-sm">No posts yet.</div>
+                    <% } %>
+
+                    <% posts.forEach(post => { %>
+                        <div class="card mb-3 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <img src="/uploads/<%= user.profile_pic || 'default.png' %>" class="rounded-circle me-2" width="40" height="40" onerror="this.src='https://via.placeholder.com/40'">
+                                        <div>
+                                            <div class="fw-bold"><%= user.username %></div>
+                                            <div class="text-muted small"><%= new Date(post.created_at).toLocaleDateString() %></div>
+                                        </div>
+                                    </div>
+                                    <form action="/delete-post/<%= post.id %>" method="POST" onsubmit="return confirm('Delete this post?');">
+                                        <button class="btn btn-light btn-sm rounded-circle">🗑️</button>
+                                    </form>
+                                </div>
+                                <p class="card-text"><%= post.content %></p>
+                                <% if (post.media_type === 'image' && post.media_url) { %>
+                                    <img src="/uploads/<%= post.media_url %>" class="img-fluid rounded mb-2 w-100">
+                                <% } %>
+                                <hr>
+                                <div class="d-flex justify-content-between">
+                                    <button class="btn btn-light flex-grow-1">👍 Like</button>
+                                    <button class="btn btn-light flex-grow-1">💬 Comment</button>
+                                    <button class="btn btn-light flex-grow-1">🔄 Share</button>
+                                </div>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-friends">
+            <div class="card shadow-sm p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="fw-bold mb-0">Following</h4>
+                    <form action="/search" method="GET" class="d-flex" style="max-width: 300px;">
+                        <input class="form-control me-2" type="search" name="q" placeholder="Find people..." required>
+                        <button class="btn btn-primary" type="submit">Search</button>
+                    </form>
+                </div>
+                <div class="row">
+                    <% if(typeof friends === 'undefined' || friends.length === 0) { %>
+                        <div class="col-12 text-center py-5">
+                            <div class="mb-3" style="font-size: 3rem;">👥</div>
+                            <h5 class="text-muted">You aren't following anyone yet.</h5>
+                            <p>Use the search bar above to find your friends!</p>
+                        </div>
+                    <% } else { %>
+                        <% friends.forEach(friend => { %>
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 border rounded shadow-sm text-center p-3">
+                                    <img src="<%= friend.profile_pic.startsWith('http') ? friend.profile_pic : '/uploads/' + friend.profile_pic %>" 
+                                         class="rounded-circle mx-auto d-block mb-3" 
+                                         width="90" height="90" 
+                                         style="object-fit: cover; border: 3px solid #f0f2f5;"
+                                         onerror="this.src='https://via.placeholder.com/90'">
+                                    <h5 class="fw-bold mb-1"><%= friend.username %></h5>
+                                    <a href="/user/<%= friend.id %>" class="btn btn-outline-primary btn-sm mt-3 w-100 rounded-pill">View Profile</a>
+                                </div>
+                            </div>
+                        <% }) %>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-photos">
+            <div class="card shadow-sm p-4">
+                <h4 class="fw-bold mb-4">My Photos</h4>
+                <% const allPhotos = posts.filter(p => p.media_type === 'image' && p.media_url); %>
+                <% if (allPhotos.length === 0) { %>
+                    <div class="text-center py-5">
+                        <div class="mb-3" style="font-size: 3rem;">🖼️</div>
+                        <h5 class="text-muted">No photos uploaded yet.</h5>
+                        <p>Create a post with an image to see it here!</p>
+                    </div>
+                <% } else { %>
+                    <div class="row g-3">
+                        <% allPhotos.forEach(photo => { %>
+                            <div class="col-6 col-md-3">
+                                <div class="card h-100 border-0">
+                                    <img src="/uploads/<%= photo.media_url %>" class="img-fluid rounded shadow-sm" style="width: 100%; height: 250px; object-fit: cover; cursor: pointer;" alt="User Photo">
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+    </div> 
+</div>
+
+<div class="modal fade" id="editProfileModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Profile</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="/edit-profile" method="POST" enctype="multipart/form-data">
+                    
+                    <div class="mb-3 text-center">
+                        <label class="d-block mb-2 fw-bold">Profile Picture</label>
+                        <img src="/uploads/<%= user.profile_pic || 'default.png' %>" class="rounded-circle mb-3 border" width="100" height="100">
+                        <input type="file" name="profile_pic" class="form-control" accept="image/*">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="d-block mb-2 fw-bold">Cover Photo (Background)</label>
+                        <input type="file" name="cover_photo" class="form-control" accept="image/*">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold">Bio</label>
+                        <textarea name="bio" class="form-control" rows="3"><%= user.bio %></textarea>
+                    </div>
+                    
+                    <button class="btn btn-primary w-100">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createPostModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create Post</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="/create-post" method="POST" enctype="multipart/form-data">
+                    <textarea name="content" class="form-control mb-3 border-0" placeholder="What's on your mind?" rows="3" style="font-size: 1.2rem;"></textarea>
+                    <label class="form-label fw-bold">Add to your post</label>
+                    <input type="file" name="media" class="form-control mb-3">
+                    <button class="btn btn-primary w-100">Post</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

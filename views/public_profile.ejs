@@ -1,0 +1,177 @@
+<%- include('partials/header', {user: user}) %>
+
+<style>
+    /* 1. Global Smooth Scroll */
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* 2. Cover Photo Area */
+    .cover-photo-container {
+        position: relative;
+        background-color: #f0f2f5;
+        margin-bottom: 20px;
+    }
+    .cover-photo {
+        width: 100%;
+        height: 350px;
+        object-fit: cover;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+    }
+
+    /* 3. Profile Picture (Overlapping) */
+    .profile-section {
+        position: absolute;
+        bottom: -30px;
+        left: 30px;
+        display: flex;
+        align-items: end;
+    }
+    .profile-pic-big {
+        width: 168px;
+        height: 168px;
+        border-radius: 50%;
+        border: 5px solid white;
+        object-fit: cover;
+        background-color: white;
+    }
+    .profile-name {
+        margin-left: 20px;
+        margin-bottom: 10px;
+        color: #000;
+        font-weight: bold;
+        font-size: 2rem;
+        text-shadow: 0 0 5px rgba(255,255,255, 0.8);
+    }
+
+    /* 4. Action Buttons (Follow/Message) */
+    .profile-actions {
+        position: absolute;
+        bottom: 20px;
+        right: 30px;
+    }
+
+    /* 5. Highlight target post (Optional visual trick) */
+    :target {
+        animation: highlight 2s ease-out;
+    }
+    @keyframes highlight {
+        0% { box-shadow: 0 0 10px rgba(0,0,255,0.5); }
+        100% { box-shadow: none; }
+    }
+</style>
+
+<div class="container" style="max-width: 1000px;">
+    
+    <div class="card shadow-sm mb-4">
+        <div class="cover-photo-container">
+            <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80" class="cover-photo" alt="Cover Photo">
+            
+            <div class="profile-section">
+                <img src="<%= profile.profile_pic.startsWith('http') ? profile.profile_pic : '/uploads/' + profile.profile_pic %>" 
+                     class="profile-pic-big" 
+                     onerror="this.src='https://via.placeholder.com/168'">
+                
+                <h1 class="profile-name"><%= profile.username %></h1>
+            </div>
+
+            <div class="profile-actions">
+                <form action="/follow/<%= profile.id %>" method="POST">
+                    <% if (profile.is_following > 0) { %>
+                        <button class="btn btn-secondary fw-bold shadow-sm">
+                            ✓ Following
+                        </button>
+                    <% } else { %>
+                        <button class="btn btn-primary fw-bold shadow-sm px-4">
+                            + Follow
+                        </button>
+                    <% } %>
+                </form>
+            </div>
+        </div>
+        
+       
+    </div>
+
+    <div class="row">
+        
+        <div class="col-md-5">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5 class="fw-bold">Intro</h5>
+                    <p class="text-center mt-2"><%= profile.bio || "No bio added yet." %></p>
+                    <hr>
+                    <div class="small text-muted mb-2">📍 Lives in <strong>Sri Lanka</strong></div>
+                    <div class="small text-muted mb-2">🎓 Studies at <strong>University</strong></div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Photos</h5>
+                    <div class="row g-1">
+                        <% 
+                            const imagePosts = posts.filter(p => p.media_type === 'image' && p.media_url);
+                            const displayPhotos = imagePosts.slice(0, 9);
+                        %>
+                        <% if (displayPhotos.length === 0) { %>
+                            <div class="col-12 text-center text-muted small py-3">No photos yet</div>
+                        <% } %>
+                        <% displayPhotos.forEach(photo => { %>
+                            <div class="col-4">
+                                <a href="#post-<%= photo.id %>">
+                                    <img src="/uploads/<%= photo.media_url %>" class="img-fluid rounded border" style="width: 100%; height: 100px; object-fit: cover;">
+                                </a>
+                            </div>
+                        <% }) %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            
+            <% if(posts.length === 0) { %>
+                <div class="alert alert-light text-center shadow-sm">
+                    <%= profile.username %> hasn't posted anything yet.
+                </div>
+            <% } %>
+
+            <% posts.forEach(post => { %>
+                <div class="card mb-3 shadow-sm" id="post-<%= post.id %>" style="scroll-margin-top: 20px;">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <img src="<%= profile.profile_pic.startsWith('http') ? profile.profile_pic : '/uploads/' + profile.profile_pic %>" 
+                                 class="rounded-circle me-2" width="40" height="40" 
+                                 onerror="this.src='https://via.placeholder.com/40'">
+                            <div>
+                                <div class="fw-bold"><%= profile.username %></div>
+                                <div class="text-muted small"><%= new Date(post.created_at).toLocaleDateString() %></div>
+                            </div>
+                        </div>
+                        
+                        <p class="card-text"><%= post.content %></p>
+                        
+                        <% if (post.media_type === 'image' && post.media_url) { %>
+                            <img src="/uploads/<%= post.media_url %>" class="img-fluid rounded mb-2 w-100">
+                        <% } %>
+
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <form action="/like/<%= post.id %>" method="POST" class="flex-grow-1 me-1">
+                                <button class="btn btn-light w-100">👍 Like</button>
+                            </form>
+                            <button class="btn btn-light flex-grow-1 me-1">💬 Comment</button>
+                            <button class="btn btn-light flex-grow-1">🔄 Share</button>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
